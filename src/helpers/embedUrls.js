@@ -10,23 +10,39 @@
  * an address in the middle of a paragraph took the rest of the post with it.
  */
 
-// A tag (its quoted attribute values may hold `<` and `>`), a markdown link
-// target, or an address with everything behind it (`?igsh=…` and `?si=…` of
-// "Copy link" would otherwise be printed under the player). No part can match
-// the same text in two ways, so the time stays linear.
-const token = /<(\/?)([a-z][a-z0-9]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|\]\([^()\s]*|(?:https?:\/\/)?(?:www\.)?instagram\.com\/p\/([\w-]+)\/[\w/-]*(?:[?#][^\s<>"')\]]*)?|(?:https?:\/\/)?(?:www\.)?open\.spotify\.com\/track\/([a-z0-9]+)(?:[?#][^\s<>"')\]]*)?/gi;
+// A tag (its quoted attribute values may hold `<` and `>`), a markdown link (or
+// only its target, when the text holds a tag or an image), or an address with
+// everything behind it (`?igsh=…` and `?si=…` of "Copy link" would otherwise be
+// printed under the player). No part can match the same text in two ways, so
+// the time stays linear.
+const token = /<(\/?)([a-z][a-z0-9]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|(?:\[[^[\]<\n]*)?\]\([^()\s]*|(?:https?:\/\/)?(?:www\.)?instagram\.com\/p\/([\w-]+)\/[\w/-]*(?:[?#][^\s<>"')\]]*)?|(?:https?:\/\/)?(?:www\.)?open\.spotify\.com\/track\/([a-z0-9]+)(?:[?#][^\s<>"')\]]*)?/gi;
 
 // In front of an address: it is the end of another one
 // (`example.com/?url=https://…`), not one of its own.
 const partOfAnotherUrl = /[\w./=&%]/;
 
+// Where the links start: an `<a>` with an href whose `</a>` comes before the
+// next `<a>`. An anchor (`<a name="top"/>`) or a link that is never closed
+// (`<a href="#top">Up`) would keep every address after it a plain link.
+const linkStarts = text => {
+  const starts = new Set();
+  let open = -1;
+  text.replace(token, (match, slash, tagName, instagram, spotify, offset) => {
+    if (!tagName || tagName.toLowerCase() !== 'a') return;
+    if (slash && open !== -1) starts.add(open);
+    open = !slash && /\shref\s*=/i.test(match) ? offset : -1;
+  });
+  return starts;
+};
+
 const embedUrls = text => {
+  const links = linkStarts(text);
   let insideLink = false;
   return text.replace(
     token,
     (match, slash, tagName, instagramId, spotifyId, offset) => {
       if (tagName) {
-        if (tagName.toLowerCase() === 'a') insideLink = slash === '';
+        if (tagName.toLowerCase() === 'a') insideLink = links.has(offset);
         return match;
       }
       if (!instagramId && !spotifyId) return match;

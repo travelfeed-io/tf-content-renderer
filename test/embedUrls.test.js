@@ -57,6 +57,32 @@ test('a link to an Instagram post or a track stays a link', () => {
   const own = render(`<p><a href="${POST}">${POST}</a></p><p>Outro</p>`);
   assert.deepEqual(players(own), []);
   assert.ok(own.endsWith(`>${POST}</a></p><p>Outro</p>`), own);
+  for (const address of [POST, TRACK]) {
+    for (const text of [address, `my post ${address} here`]) {
+      const html = render(`Look [${text}](${address}) now`);
+      assert.deepEqual(players(html), []);
+      assert.match(html, /^<p>Look <a [^>]*>[^<]*<\/a> now<\/p>\n$/);
+      assert.ok(html.includes(`>${text}</a>`), html);
+    }
+  }
+});
+
+test('an anchor or a link that is not closed leaves the players after it', () => {
+  for (const tag of [
+    '<a name="top"/>',
+    '<a name="top">',
+    '<a name="top"></a>',
+    '<a href="#top"/>',
+    '<a href="#top">Up',
+  ]) {
+    for (const end of ['End', '<a href="https://example.com/">End</a>']) {
+      const html = render(`${tag}\n\n${POST}\n\n${TRACK}\n\n${end}`);
+      assert.deepEqual(players(html), [PLAYER, TRACK_PLAYER], `${tag} ${end}`);
+    }
+  }
+  // The text of a link that comes after it is still the text of a link.
+  const text = `<a href="#top">Up <a href="${POST}">${POST}</a>`;
+  assert.equal(embedUrls(text), text);
 });
 
 test('an address in a paragraph keeps the rest of the post', () => {
@@ -87,7 +113,17 @@ test('an address inside another address is not touched', () => {
 });
 
 test('hostile text of one megabyte takes no noticeable time', () => {
-  for (const part of ['<a ', '<a "', `<a "'`, '](', 'instagram.com/p/']) {
+  for (const part of [
+    '<a ',
+    '<a "',
+    `<a "'`,
+    '<a href=x>',
+    '](',
+    '[',
+    '[a ',
+    'instagram.com/p/',
+    'instagram.com/p/a/ ',
+  ]) {
     const text = part.repeat(Math.ceil(1000000 / part.length));
     const start = Date.now();
     embedUrls(text);
