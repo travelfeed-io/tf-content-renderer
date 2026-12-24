@@ -91,6 +91,8 @@ const iframeWhitelist = [
   },
   {
     re: /^(https?:)?\/\/(?:www.)?instagram\.com\/p\/.*/i,
+    // One form for every copied embed code: the post page reads the id from it.
+    fn: src => src.replace(/(instagram\.com\/p\/[\w-]+).*$/i, '$1/embed'),
   },
   {
     re: /^(https?:)?\/\/www.youtube.com\/embed\/.*/i,

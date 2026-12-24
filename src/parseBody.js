@@ -1,12 +1,8 @@
 const sanitizeHtml = require('sanitize-html');
 const { DefaultRenderer } = require('steem-content-renderer');
 const { imageProxy } = require('tf-post-parser');
-const {
-  htmlComment,
-  imgFullSize,
-  instagramPost,
-  swmregex,
-} = require('./helpers/regex');
+const { htmlComment, imgFullSize, swmregex } = require('./helpers/regex');
+const { embedUrls } = require('./helpers/embedUrls');
 const { removeSnippet } = require('./helpers/removeSnippets');
 const { sanitizeHtmlConfig } = require('./sanitizeConfig');
 
@@ -57,16 +53,8 @@ const parseBody = (body, options) => {
   parsedBody = removeSnippet.swmWithDescription(parsedBody);
   // Remove easy editor swm remains
   parsedBody = parsedBody.replace(/\\\[\/\/\\\]:# \(\)/gi, '');
-  // Turn Instagram URLs into embeds
-  parsedBody = parsedBody.replace(
-    instagramPost,
-    `<iframe src="https://www.instagram.com/p/$1/embed" />`,
-  );
-  // Turn Spotify URLs into embeds
-  parsedBody = parsedBody.replace(
-    /(?:http[s]?:\/\/)?(?:www.)?open\.spotify\.com\/track\/([a-zA-Z0-9]*)/gi,
-    `<iframe src="https://open.spotify.com/embed/track/$1" width="300" height="380" frameborder="0" allowtransparency="true" allow="encrypted-media" />`,
-  );
+  // Turn Instagram and Spotify URLs into embeds
+  parsedBody = embedUrls(parsedBody);
   // If enabled: Remove tfjson
   if (options.removeJson) {
     parsedBody = removeSnippet.json(parsedBody);
