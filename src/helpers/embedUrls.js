@@ -14,9 +14,9 @@
 // only its target, when the text holds a tag or an image), or an address with
 // everything behind it (`?igsh=…` and `?si=…` of "Copy link" would otherwise be
 // printed under the player). That part ends where the text goes on: at `&nbsp;`,
-// a dash, a bracket or the full stop of a sentence. No part can match the same
+// a dash, a bracket or the end of a sentence. No part can match the same
 // text in two ways, so the time stays linear.
-const token = /<(\/?)([a-z][a-z0-9]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|(?:\[[^[\]<\n]*)?\]\([^()\s]*|(?:https?:\/\/)?(?:www\.)?instagram\.com\/p\/([\w-]+)\/[\w/-]*(?:[?#](?:[\w%=+~-]|[.:/?#](?=\w)|&(?:amp;)?(?=\w+=))*)?|(?:https?:\/\/)?(?:www\.)?open\.spotify\.com\/track\/([a-z0-9]+)(?:[?#](?:[\w%=+~-]|[.:/?#](?=\w)|&(?:amp;)?(?=\w+=))*)?/gi;
+const token = /<(\/?)([a-z][a-z0-9]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|(?:\[[^[\]<\n]*)?\]\([^()\s]*|(?:https?:\/\/)?(?:www\.)?instagram\.com\/p\/([\w-]+)\/[a-z0-9/-]*(?:[?#](?=[a-z0-9])(?:[a-z0-9%=+~]|_+(?=[a-z0-9])|[-.:/?#](?=[a-z0-9])|&(?:amp;)?(?=\w+=))*)?|(?:https?:\/\/)?(?:www\.)?open\.spotify\.com\/track\/([a-z0-9]+)(?:[?#](?=[a-z0-9])(?:[a-z0-9%=+~]|_+(?=[a-z0-9])|[-.:/?#](?=[a-z0-9])|&(?:amp;)?(?=\w+=))*)?/gi;
 
 // In front of an address: it is the end of another one
 // (`example.com/?url=https://…`), not one of its own. `_` is not here: it is the

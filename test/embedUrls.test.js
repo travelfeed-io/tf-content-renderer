@@ -117,6 +117,8 @@ test('the text behind a copied address stays', () => {
     ['|second cell|', '|second cell|'],
     ['&amp;utm_source=copy&nd=1 and more', ' and more'],
     ['%3D%3D#top!', '!'],
+    ['--Kyoto', '--Kyoto'],
+    ['_x-y.z__ today', '__ today'],
   ])
     for (const [address, player] of [
       [`${TRACK}?si=abc`, TRACK_PLAYER],
@@ -128,11 +130,21 @@ test('the text behind a copied address stays', () => {
     }
 });
 
+test('the question mark of a sentence stays', () => {
+  for (const address of [TRACK, POST])
+    assert.match(embedUrls(`Do you know ${address}? I do`), /\/>\? I do$/);
+});
+
 test('an address in markdown emphasis becomes a player', () => {
   for (const mark of ['_', '__', '*', '**'])
-    assert.deepEqual(players(embedUrls(`${mark}${TRACK}${mark}`)), [
-      TRACK_PLAYER,
-    ]);
+    for (const address of [TRACK, POST, `${TRACK}?si=abc`, `${POST}?igsh=a`]) {
+      const html = embedUrls(`See ${mark}${address}${mark} today`);
+      assert.equal(players(html).length, 1);
+      assert.equal(
+        html.replace(/<iframe[^>]*>/, ''),
+        `See ${mark}${mark} today`,
+      );
+    }
 });
 
 test('an address inside another address is not touched', () => {
@@ -155,6 +167,10 @@ test('hostile text of one megabyte takes no noticeable time', () => {
     'instagram.com/p/a/?&a',
     'open.spotify.com/track/a?.',
     'open.spotify.com/track/a?a',
+    'open.spotify.com/track/a?a__',
+    'instagram.com/p/a/?a_',
+    '_',
+    '-',
   ]) {
     const text = part.repeat(Math.ceil(1000000 / part.length));
     const start = Date.now();
