@@ -13,13 +13,15 @@
 // A tag (its quoted attribute values may hold `<` and `>`), a markdown link (or
 // only its target, when the text holds a tag or an image), or an address with
 // everything behind it (`?igsh=…` and `?si=…` of "Copy link" would otherwise be
-// printed under the player). No part can match the same text in two ways, so
-// the time stays linear.
-const token = /<(\/?)([a-z][a-z0-9]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|(?:\[[^[\]<\n]*)?\]\([^()\s]*|(?:https?:\/\/)?(?:www\.)?instagram\.com\/p\/([\w-]+)\/[\w/-]*(?:[?#][^\s<>"')\]]*)?|(?:https?:\/\/)?(?:www\.)?open\.spotify\.com\/track\/([a-z0-9]+)(?:[?#][^\s<>"')\]]*)?/gi;
+// printed under the player). That part ends where the text goes on: at `&nbsp;`,
+// a dash, a bracket or the full stop of a sentence. No part can match the same
+// text in two ways, so the time stays linear.
+const token = /<(\/?)([a-z][a-z0-9]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|(?:\[[^[\]<\n]*)?\]\([^()\s]*|(?:https?:\/\/)?(?:www\.)?instagram\.com\/p\/([\w-]+)\/[\w/-]*(?:[?#](?:[\w%=+~-]|[.:/?#](?=\w)|&(?:amp;)?(?=\w+=))*)?|(?:https?:\/\/)?(?:www\.)?open\.spotify\.com\/track\/([a-z0-9]+)(?:[?#](?:[\w%=+~-]|[.:/?#](?=\w)|&(?:amp;)?(?=\w+=))*)?/gi;
 
 // In front of an address: it is the end of another one
-// (`example.com/?url=https://…`), not one of its own.
-const partOfAnotherUrl = /[\w./=&%]/;
+// (`example.com/?url=https://…`), not one of its own. `_` is not here: it is the
+// emphasis of markdown (`__https://…__`).
+const partOfAnotherUrl = /[a-z0-9./=&%#]/i;
 
 // Where the links start: an `<a>` with an href whose `</a>` comes before the
 // next `<a>`. An anchor (`<a name="top"/>`) or a link that is never closed

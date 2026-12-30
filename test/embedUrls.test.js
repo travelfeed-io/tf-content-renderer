@@ -107,8 +107,36 @@ test('an address in a button or in an embed code is not touched', () => {
   assert.ok(!html.includes('&lt;iframe'), html);
 });
 
+test('the text behind a copied address stays', () => {
+  for (const [behind, rest] of [
+    ['&nbsp;Mount&nbsp;Fuji', '&nbsp;Mount&nbsp;Fuji'],
+    ['—Kyoto at dawn', '—Kyoto at dawn'],
+    ['[Map](/map)', '[Map](/map)'],
+    ['. The next day', '. The next day'],
+    [', then home', ', then home'],
+    ['|second cell|', '|second cell|'],
+    ['&amp;utm_source=copy&nd=1 and more', ' and more'],
+    ['%3D%3D#top!', '!'],
+  ])
+    for (const [address, player] of [
+      [`${TRACK}?si=abc`, TRACK_PLAYER],
+      [`${POST}?igsh=MXJ1bG`, PLAYER],
+    ]) {
+      const html = embedUrls(`Before ${address}${behind}`);
+      assert.deepEqual(players(html), [player]);
+      assert.equal(html.replace(/<iframe[^>]*>/, ''), `Before ${rest}`);
+    }
+});
+
+test('an address in markdown emphasis becomes a player', () => {
+  for (const mark of ['_', '__', '*', '**'])
+    assert.deepEqual(players(embedUrls(`${mark}${TRACK}${mark}`)), [
+      TRACK_PLAYER,
+    ]);
+});
+
 test('an address inside another address is not touched', () => {
-  const text = `https://example.com/?u=${POST} business.instagram.com/p/a/`;
+  const text = `https://example.com/?u=${POST} https://example.com/a#${TRACK} business.instagram.com/p/a/`;
   assert.equal(embedUrls(text), text);
 });
 
@@ -123,6 +151,10 @@ test('hostile text of one megabyte takes no noticeable time', () => {
     '[a ',
     'instagram.com/p/',
     'instagram.com/p/a/ ',
+    'instagram.com/p/a/?a=b&',
+    'instagram.com/p/a/?&a',
+    'open.spotify.com/track/a?.',
+    'open.spotify.com/track/a?a',
   ]) {
     const text = part.repeat(Math.ceil(1000000 / part.length));
     const start = Date.now();
